@@ -35,12 +35,47 @@
     }
 
     #coord {
-      margin-top: 12px;
+      margin-top: 8px;
       font-size: 14px;
       color: var(--text-dim);
     }
 
     #coord b { color: var(--accent); }
+
+    /* 현재 눌려 있는 키 표시 */
+    .keypad {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .keycap {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      font-size: 16px;
+      color: var(--text-faint);
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      transition: all .12s var(--ease);
+    }
+
+    /* 키를 누르고 있는 동안 강조 */
+    .keycap.is-down {
+      color: var(--accent-ink);
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(2px);
+    }
+
+    .key-state {
+      margin-left: 8px;
+      font-size: 13px;
+      color: var(--text-faint);
+    }
   </style>
 </head>
 <body>
@@ -91,7 +126,7 @@
 
       <p class="lead reveal" data-delay="1">
         키보드 방향키(← ↑ → ↓)로 자동차를 움직입니다.
-        Key Code로 입력을 감지하고, 자동차가 <strong>빨간 경계선 밖으로 나가지 못하게</strong> 막습니다.
+        Key Code 37·38·39·40을 감지하고, 자동차가 <strong>빨간 경계선 밖으로 나가지 못하게</strong> 막습니다.
       </p>
 
       <section class="block">
@@ -100,6 +135,15 @@
         <!-- 자동차가 움직이는 영역 -->
         <div id="road">
           <div id="car">🚗</div>
+        </div>
+
+        <!-- 현재 눌려 있는 키 표시 -->
+        <div class="keypad">
+          <span class="keycap" id="k37">←</span>
+          <span class="keycap" id="k38">↑</span>
+          <span class="keycap" id="k40">↓</span>
+          <span class="keycap" id="k39">→</span>
+          <span class="key-state" id="state">대기 중</span>
         </div>
 
         <p id="coord">현재 좌표 — x: <b id="px">100</b>px, y: <b id="py">100</b>px</p>
@@ -111,15 +155,22 @@
         <script>
           // 1. 초기 좌표 설정
           var x = 100, y = 100;
-          var step = 10;      // 한 번에 이동할 거리
+          var step = 4;          // 한 프레임(약 1/60초)당 이동 거리
+          var DIAG = 0.71;       // 대각선 이동 보정값 (1 / √2)
+
+          // 2. 눌려 있는 키를 기억하는 객체 (동시 입력의 핵심)
+          //    keydown에서 true, keyup에서 false로 바꾼다
+          var keys = { 37: false, 38: false, 39: false, 40: false };
+
+          var timer = null;      // 이동 반복 실행용
 
           // 자동차 위치를 화면에 반영하는 함수
           function draw() {
             var car = document.getElementById("car");
             car.style.left = x + "px";   // 숫자 뒤에 단위(px)를 반드시 붙임
             car.style.top = y + "px";
-            document.getElementById("px").innerHTML = x;
-            document.getElementById("py").innerHTML = y;
+            document.getElementById("px").innerHTML = Math.round(x);
+            document.getElementById("py").innerHTML = Math.round(y);
           }
 
           function resetCar() {
@@ -127,38 +178,115 @@
             draw();
           }
 
-          // 2. 페이지 로딩이 완료되면(onload) 실행
-          window.onload = function () {
+          // 눌린 키를 화면에 표시
+          function drawKeypad(message) {
+            var codes = [37, 38, 39, 40];
+            for (var i = 0; i < codes.length; i++) {
+              var cap = document.getElementById("k" + codes[i]);
+              if (keys[codes[i]]) {
+                cap.classList.add("is-down");
+              } else {
+                cap.classList.remove("is-down");
+              }
+            }
+            document.getElementById("state").innerHTML = message;
+          }
+
+          // 3. 실제 이동을 계산하는 함수 (키가 눌려 있는 동안 반복 실행)
+          function move() {
             var car = document.getElementById("car");
             var road = document.getElementById("road");
 
-            // 3. 키보드를 누를 때마다(onkeydown) 실행
-            window.onkeydown = function (e) {
-              switch (e.keyCode) {
-                case 37: x -= step; break;   // 왼쪽
-                case 38: y -= step; break;   // 위쪽
-                case 39: x += step; break;   // 오른쪽
-                case 40: y += step; break;   // 아래쪽
-                default: return;             // 방향키가 아니면 아무것도 하지 않음
+            var dx = 0, dy = 0;
+            var msg = "";
+
+            // ----- 좌우 판정 : 반대 방향 동시 입력 예외처리 -----
+            if (keys[37] && keys[39]) {
+              dx = 0;                       // ← 와 → 를 같이 누르면 서로 상쇄
+              msg += "← → 상쇄  ";
+            } else if (keys[37]) {
+              dx = -step;
+            } else if (keys[39]) {
+              dx = step;
+            }
+
+            // ----- 상하 판정 : 반대 방향 동시 입력 예외처리 -----
+            if (keys[38] && keys[40]) {
+              dy = 0;                       // ↑ 와 ↓ 를 같이 누르면 서로 상쇄
+              msg += "↑ ↓ 상쇄  ";
+            } else if (keys[38]) {
+              dy = -step;
+            } else if (keys[40]) {
+              dy = step;
+            }
+
+            // ----- 대각선 이동 보정 -----
+            // 가로와 세로를 동시에 움직이면 √2배 빨라지므로 속도를 맞춰준다
+            if (dx != 0 && dy != 0) {
+              dx = dx * DIAG;
+              dy = dy * DIAG;
+              msg += "대각선 이동";
+            }
+
+            // 움직일 필요가 없으면 반복을 멈춘다
+            if (dx == 0 && dy == 0) {
+              drawKeypad(msg == "" ? "대기 중" : msg);
+              if (!keys[37] && !keys[38] && !keys[39] && !keys[40]) {
+                clearInterval(timer);
+                timer = null;
               }
+              return;
+            }
 
-              // 방향키로 화면이 스크롤되는 기본 동작을 막음
-              e.preventDefault();
+            x += dx;
+            y += dy;
 
-              // 4. 화면 이탈 방지 (경계 검사)
-              var maxX = road.clientWidth - car.offsetWidth;
-              var maxY = road.clientHeight - car.offsetHeight;
+            // 4. 화면 이탈 방지 (경계 검사)
+            var maxX = road.clientWidth - car.offsetWidth;
+            var maxY = road.clientHeight - car.offsetHeight;
 
-              if (x < 0) x = 0;
-              if (y < 0) y = 0;
-              if (x > maxX) x = maxX;
-              if (y > maxY) y = maxY;
+            if (x < 0) x = 0;
+            if (y < 0) y = 0;
+            if (x > maxX) x = maxX;
+            if (y > maxY) y = maxY;
 
-              // 5. 변경된 좌표를 자동차(DOM)에 반영
-              draw();
+            // 5. 변경된 좌표를 자동차(DOM)에 반영
+            draw();
+            drawKeypad(msg == "" ? "이동 중" : msg);
+          }
+
+          // 6. 페이지 로딩이 완료되면(onload) 실행
+          window.onload = function () {
+
+            // 키를 누르면 : 해당 키를 "눌림" 상태로 기록하고 반복 실행 시작
+            window.onkeydown = function (e) {
+              if (keys[e.keyCode] === undefined) return;  // 방향키가 아니면 무시
+
+              e.preventDefault();      // 방향키로 화면이 스크롤되는 것을 막음
+
+              if (keys[e.keyCode]) return;   // 꾹 누르고 있을 때 중복 실행 방지
+              keys[e.keyCode] = true;
+
+              if (timer == null) {
+                timer = setInterval(move, 16);   // 약 1/60초마다 이동 계산
+              }
+            };
+
+            // 키에서 손을 떼면 : "안 눌림" 상태로 기록
+            window.onkeyup = function (e) {
+              if (keys[e.keyCode] === undefined) return;
+              keys[e.keyCode] = false;
+              drawKeypad("대기 중");
+            };
+
+            // 다른 창으로 전환되면 눌린 키 상태를 모두 초기화
+            window.onblur = function () {
+              keys[37] = keys[38] = keys[39] = keys[40] = false;
+              drawKeypad("대기 중");
             };
 
             draw();
+            drawKeypad("대기 중");
           };
         </script>
 
