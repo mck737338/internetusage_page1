@@ -68,7 +68,7 @@
       <!-- 카드 전체가 하나의 링크입니다 (article → a 로 변경) -->
       <div class="projects" id="projectGrid">
 
-        <!-- ===== 실습 1: D-Day 계산기 ===== -->
+        <!-- ===== 1. 11주차 실습 1: D-Day 계산기 ===== -->
         <a class="card reveal" data-delay="3" data-category="practice web"
            href="dday.html">
           <div class="card__thumb card__thumb--text" data-initial="D-DAY"></div>
@@ -87,7 +87,7 @@
           </div>
         </a>
 
-        <!-- ===== 실습 2: 랜덤 뽑기 ===== -->
+        <!-- ===== 2. 11주차 실습 2: 랜덤 뽑기 ===== -->
         <a class="card reveal" data-delay="4" data-category="practice web"
            href="random.html">
           <div class="card__thumb card__thumb--text" data-initial="RANDOM"></div>
@@ -106,14 +106,90 @@
           </div>
         </a>
 
-        <!-- ===== 3. Robot Intelligence TurtleBot ===== -->
+        <!-- ===== 3. 13주차 실습 3: 스타일 변환기 ===== -->
+        <a class="card reveal" data-delay="5" data-category="practice web"
+           href="dom_style.html">
+          <div class="card__thumb card__thumb--text" data-initial="STYLE"></div>
+          <div class="card__body">
+            <h2 class="card__title">실습 3: 스타일 변환기</h2>
+            <p class="card__desc">
+              DOM 객체의 style 프로퍼티를 이용해 디자인을 변경합니다.
+              글자색·크기·배경색 변경과 숨기기/보이기 토글을 구현했습니다.
+            </p>
+            <ul class="card__tags">
+              <li>DOM</li><li>getElementById</li><li>style</li>
+            </ul>
+            <div class="card__links">
+              <span class="card__link">페이지 바로가기 →</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- ===== 4. 13주차 실습 4: 댓글 추가/삭제 ===== -->
+        <a class="card reveal" data-delay="5" data-category="practice web"
+           href="dom_list.html">
+          <div class="card__thumb card__thumb--text" data-initial="LIST"></div>
+          <div class="card__body">
+            <h2 class="card__title">실습 4: 댓글 추가 / 삭제</h2>
+            <p class="card__desc">
+              createElement()와 removeChild()를 이용한 동적 웹페이지입니다.
+              입력한 댓글이 리스트에 추가되고, 클릭하면 삭제됩니다.
+            </p>
+            <ul class="card__tags">
+              <li>createElement</li><li>appendChild</li><li>removeChild</li>
+            </ul>
+            <div class="card__links">
+              <span class="card__link">페이지 바로가기 →</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- ===== 5. 15주차 실습 5: 스마트 피자 주문서 ===== -->
+        <a class="card reveal" data-delay="5" data-category="practice web"
+           href="event_order.html">
+          <div class="card__thumb card__thumb--text" data-initial="PIZZA"></div>
+          <div class="card__body">
+            <h2 class="card__title">실습 5: 스마트 피자 주문서</h2>
+            <p class="card__desc">
+              수량 계산 및 onsubmit 제어 페이지입니다.
+              메뉴와 수량을 바꾸면 총액이 실시간 계산되고, 전송 시 페이지 이동 없이 알림만 띄웁니다.
+            </p>
+            <ul class="card__tags">
+              <li>onchange</li><li>onblur</li><li>onsubmit</li>
+            </ul>
+            <div class="card__links">
+              <span class="card__link">페이지 바로가기 →</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- ===== 6. 15주차 실습 6: 키보드 자동차 ===== -->
+        <a class="card reveal" data-delay="5" data-category="practice web"
+           href="event_car.html">
+          <div class="card__thumb card__thumb--text" data-initial="CAR"></div>
+          <div class="card__body">
+            <h2 class="card__title">실습 6: 키보드 자동차</h2>
+            <p class="card__desc">
+              키보드 이벤트와 화면 경계 체크 로직을 구현했습니다.
+              방향키 Key Code로 자동차를 움직이고 경계 밖으로 나가지 못하게 막습니다.
+            </p>
+            <ul class="card__tags">
+              <li>onkeydown</li><li>keyCode</li><li>position</li>
+            </ul>
+            <div class="card__links">
+              <span class="card__link">페이지 바로가기 →</span>
+            </div>
+          </div>
+        </a>
+
+        <!-- ===== 7. Robot Intelligence TurtleBot ===== -->
         <a class="card reveal" data-delay="5" data-category="robot team"
            href="https://github.com/mck737338/Robit_intelligence_turtle-bot"
            target="_blank" rel="noopener noreferrer">
           <div class="card__thumb" data-initial="01"></div>
           <div class="card__body">
             <h2 class="card__title">Robot Intelligence TurtleBot</h2>
-            <p class="card__desc">Robit Intelligence TurtleBot: STM32&ROS2 Node</p>
+            <p class="card__desc">설명: (여기에 추가)</p>
             <ul class="card__tags">
               <li>C++</li><li>Robot</li>
             </ul>
@@ -123,13 +199,17 @@
           </div>
         </a>
 
-        <!-- ===== 4. 인터넷활용 포트폴리오 웹사이트 ===== -->
+        <!-- ===== 8. 인터넷활용 포트폴리오 웹사이트 ===== -->
         <a class="card reveal" data-delay="5" data-category="web"
            href="https://github.com/mck737338/internetusage_page1"
            target="_blank" rel="noopener noreferrer">
           <div class="card__thumb" data-initial="02"></div>
           <div class="card__body">
             <h2 class="card__title">인터넷활용 포트폴리오 웹사이트</h2>
+            <p class="card__desc">
+              HTML, CSS, JavaScript로 제작한 포트폴리오 사이트입니다.
+              좌측 고정 탭 네비게이션, 스크롤 페이지 전환, 프로젝트 필터 기능을 구현했습니다.
+            </p>
             <ul class="card__tags">
               <li>HTML</li><li>CSS</li><li>JavaScript</li>
             </ul>

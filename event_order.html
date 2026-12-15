@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스마트 피자 주문서 | 김민찬 Portfolio</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- ===== 이 페이지 전용 스타일 ===== -->
+  <style>
+    #menu_box {
+      padding: 20px 22px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+
+    #menu_box h4 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 12px;
+    }
+
+    .menu-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .menu-row:last-child { border-bottom: none; }
+
+    .menu-row label {
+      flex: 1;
+      min-width: 160px;
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .menu-qty {
+      width: 70px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .order-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .order-field label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-dim);
+    }
+
+    .order-field input {
+      width: 100%;
+      max-width: 420px;
+      padding: .7rem .9rem;
+      font: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .order-field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* 총 합계 금액 강조 */
+    #total {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--bg);
+      max-width: 220px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== 좌측 고정 탭 네비게이션 (데스크탑) ===== -->
+  <nav class="side-nav" aria-label="페이지 네비게이션">
+    <div class="side-nav__brand">김민찬</div>
+    <ul class="side-nav__list">
+      <li><a href="index.html"     class="nav-item"><span class="nav-item__dot"></span><span class="nav-item__label">Home</span></a></li>
+      <li><a href="about.html"     class="nav-item"><span class="nav-item__dot"></span><span class="nav-item__label">About</span></a></li>
+      <li><a href="portfolio.html" class="nav-item"><span class="nav-item__dot"></span><span class="nav-item__label">Portfolio</span></a></li>
+      <li><a href="contact.html"   class="nav-item"><span class="nav-item__dot"></span><span class="nav-item__label">Contact</span></a></li>
+    </ul>
+    <div class="side-nav__foot"><small>&copy; <span class="year"></span></small></div>
+  </nav>
+
+  <!-- ===== 모바일 상단 고정 탭 바 ===== -->
+  <nav class="top-nav" aria-label="페이지 네비게이션 (모바일)">
+    <div class="top-nav__brand">김민찬</div>
+    <ul class="top-nav__list">
+      <li><a href="index.html"     class="top-nav__item">Home</a></li>
+      <li><a href="about.html"     class="top-nav__item">About</a></li>
+      <li><a href="portfolio.html" class="top-nav__item">Portfolio</a></li>
+      <li><a href="contact.html"   class="top-nav__item">Contact</a></li>
+    </ul>
+  </nav>
+
+  <!-- ===== 본문 ===== -->
+  <main class="content">
+    <div class="container">
+
+      <header class="page-head reveal">
+        <span class="page-head__num">실습 5</span>
+        <h1 class="page-head__title">스마트 피자 주문서</h1>
+      </header>
+
+      <!-- ===== 모든 페이지 공통 프로필 ===== -->
+      <header class="profile reveal">
+        <p class="profile__name"><span>김민찬</span></p>
+        <p class="profile__sub">로봇학부 26학번 김민찬입니다. 잘부탁드립니다.</p>
+        <ul class="profile__meta">
+          <li><b>학부</b>로봇학부</li>
+          <li><b>학번</b>2026406034</li>
+          <li><b>관심 분야</b>제어학, 회로 설계</li>
+          <li><b>기술 스택</b>C, C++</li>
+        </ul>
+      </header>
+
+      <p class="lead reveal" data-delay="1">
+        onchange · onblur · onsubmit 이벤트로 금액을 실시간 계산하고 전송을 제어합니다.
+      </p>
+
+      <section class="block">
+        <h2 class="block__title">주문서</h2>
+
+        <!-- onsubmit: 전송 제어 함수 연결 -->
+        <form onsubmit="return validate(event)">
+
+          <!-- 메뉴 선택 + 수량 -->
+          <div id="menu_box">
+            <h4>메뉴 [선택]</h4>
+
+            <div class="menu-row">
+              <input type="checkbox" id="m1" class="menu-check" value="15000" onchange="recalc()">
+              <label for="m1">콤비네이션 피자 (15,000원)</label>
+              <input type="number" class="menu-qty" value="1" min="1"
+                     onchange="recalc()" onkeyup="recalc()"> 개
+            </div>
+
+            <div class="menu-row">
+              <input type="checkbox" id="m2" class="menu-check" value="17000" onchange="recalc()">
+              <label for="m2">페퍼로니 피자 (17,000원)</label>
+              <input type="number" class="menu-qty" value="1" min="1"
+                     onchange="recalc()" onkeyup="recalc()"> 개
+            </div>
+
+            <div class="menu-row">
+              <input type="checkbox" id="m3" class="menu-check" value="18000" onchange="recalc()">
+              <label for="m3">불고기 피자 (18,000원)</label>
+              <input type="number" class="menu-qty" value="1" min="1"
+                     onchange="recalc()" onkeyup="recalc()"> 개
+            </div>
+
+            <div class="menu-row">
+              <input type="checkbox" id="m4" class="menu-check" value="20000" onchange="recalc()">
+              <label for="m4">고구마 피자 (20,000원)</label>
+              <input type="number" class="menu-qty" value="1" min="1"
+                     onchange="recalc()" onkeyup="recalc()"> 개
+            </div>
+          </div>
+
+          <!-- 배달 주소: onblur로 입력 여부 검사 -->
+          <div class="order-field">
+            <label for="addr">배달 주소</label>
+            <input type="text" id="addr" placeholder="배달 주소를 입력하세요" onblur="checkAddr()">
+          </div>
+
+          <!-- 총 합계 금액 -->
+          <div class="order-field">
+            <label for="total">총 합계 금액 (원)</label>
+            <input type="text" id="total" value="0" readonly>
+          </div>
+
+          <button type="submit" class="btn btn--primary btn--lg">주문하기</button>
+        </form>
+
+        <script>
+          // 가격 계산 함수 (onchange / onkeyup 에서 호출)
+          function recalc() {
+            var total = 0;
+            var checks = document.getElementsByClassName("menu-check");
+            var qtys = document.getElementsByClassName("menu-qty");
+
+            for (var i = 0; i < checks.length; i++) {
+              if (checks[i].checked) {   // 체크된 항목만 계산
+                var price = parseInt(checks[i].value);
+                var quantity = parseInt(qtys[i].value);
+                total += price * quantity;
+              }
+            }
+            document.getElementById("total").value = total;
+          }
+
+          // 배달 주소 검사 (onblur) : 비어 있으면 경고 후 포커스 되돌리기
+          function checkAddr() {
+            var addr = document.getElementById("addr");
+            if (addr.value == "") {
+              alert("배달 주소를 입력해주세요.");
+              addr.focus();
+            }
+          }
+
+          // 전송 제어 (onsubmit)
+          function validate(e) {
+            var total = parseInt(document.getElementById("total").value);
+
+            if (total == 0) {
+              alert("메뉴를 선택해주세요.");
+            } else {
+              alert("주문 완료! 총액: " + total + "원");
+            }
+
+            e.preventDefault();   // 페이지 이동 막기
+            return false;
+          }
+        </script>
+
+      </section>
+
+      <div class="btn-group" style="margin-top: 36px;">
+        <a href="portfolio.html" class="btn btn--ghost">← Portfolio로 돌아가기</a>
+      </div>
+
+    </div>
+
+    <footer class="footer">
+      <small>&copy; <span class="year"></span> 김민찬</small>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
