@@ -41,6 +41,90 @@
       border-color: var(--accent);
       color: var(--accent);
     }
+
+    /* 현재 열려 있는 버튼 강조 */
+    .dom-btn.is-open {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    /* ----- 버튼을 누르면 열리는 조절 패널 ----- */
+    .panel {
+      display: none;             /* 기본은 숨김, JS가 block으로 바꿈 */
+      margin-top: 14px;
+      padding: 18px 20px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .panel h4 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--text-faint);
+      margin-bottom: 14px;
+    }
+
+    .panel h4 b { color: var(--accent); font-size: 15px; }
+
+    /* ----- 색상 팔레트 ----- */
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .swatch {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 2px solid var(--line);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform .2s var(--ease), border-color .2s var(--ease);
+    }
+
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.is-picked { border-color: var(--accent); transform: scale(1.15); }
+
+    .picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-dim);
+    }
+
+    input[type="color"] {
+      width: 48px;
+      height: 34px;
+      padding: 2px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* ----- 횡스크롤 바 (크기 조절) ----- */
+    input[type="range"] {
+      width: 100%;
+      max-width: 460px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-scale {
+      display: flex;
+      justify-content: space-between;
+      max-width: 460px;
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-faint);
+    }
   </style>
 </head>
 <body>
@@ -101,33 +185,137 @@
 
         <!-- 각 버튼의 onclick 속성에 실행할 함수를 연결 -->
         <div>
-          <button class="dom-btn" onclick="changeColor()">글자색 변경</button>
-          <button class="dom-btn" onclick="changeSize()">크게 보기</button>
-          <button class="dom-btn" onclick="changeBg()">배경 강조</button>
+          <button class="dom-btn" id="btn-color" onclick="openPanel('color')">글자색 변경</button>
+          <button class="dom-btn" id="btn-size"  onclick="openPanel('size')">크게 보기</button>
+          <button class="dom-btn" id="btn-bg"    onclick="openPanel('bg')">배경 강조</button>
           <button class="dom-btn" onclick="toggleVisibility()">숨기기 / 보이기</button>
+          <button class="dom-btn" onclick="resetStyle()">원래대로</button>
+        </div>
+
+        <!-- 1. 글자색 팔레트 -->
+        <div class="panel" id="panel-color">
+          <h4>글자색 팔레트</h4>
+          <div class="swatches" id="colorSwatches"></div>
+          <div class="picker-row">
+            <label for="colorPicker">직접 고르기</label>
+            <input type="color" id="colorPicker" value="#ff5555"
+                   oninput="changeColor(this.value)">
+          </div>
+        </div>
+
+        <!-- 2. 글자 크기 스크롤 바 -->
+        <div class="panel" id="panel-size">
+          <h4>글자 크기 <b id="sizeLabel">100%</b></h4>
+          <input type="range" id="sizeRange" min="50" max="300" step="5" value="100"
+                 oninput="changeSize(this.value)">
+          <div class="range-scale">
+            <span>50%</span><span>100%</span><span>200%</span><span>300%</span>
+          </div>
+        </div>
+
+        <!-- 3. 배경색 팔레트 -->
+        <div class="panel" id="panel-bg">
+          <h4>배경 팔레트</h4>
+          <div class="swatches" id="bgSwatches"></div>
+          <div class="picker-row">
+            <label for="bgPicker">직접 고르기</label>
+            <input type="color" id="bgPicker" value="#ffeb3b"
+                   oninput="changeBg(this.value)">
+          </div>
         </div>
 
         <script>
-          // 1. 글자색 변경: 글자색을 빨강(red)으로 변경
-          function changeColor() {
-            var obj = document.getElementById("target");
-            obj.style.color = "red";
+          var BASE_SIZE = 20;      // 기준 글자 크기(px) = 100%
+          var userSetColor = false; // 사용자가 글자색을 직접 골랐는지
+
+          // 팔레트에 쓸 색 목록
+          var COLORS = ["#ff5555", "#ff9800", "#ffeb3b", "#6ee7a8",
+                        "#4fc3f7", "#7c6cff", "#ff79c6", "#ffffff", "#111111"];
+
+          // ----- 팔레트 버튼을 DOM으로 생성 -----
+          function buildSwatches(boxId, handler) {
+            var box = document.getElementById(boxId);
+            for (var i = 0; i < COLORS.length; i++) {
+              var btn = document.createElement("button");
+              btn.className = "swatch";
+              btn.type = "button";
+              btn.style.backgroundColor = COLORS[i];
+              btn.title = COLORS[i];
+              btn.setAttribute("data-color", COLORS[i]);
+              btn.onclick = function () {
+                // 같은 팔레트 안에서 선택 표시 옮기기
+                var all = this.parentElement.getElementsByClassName("swatch");
+                for (var j = 0; j < all.length; j++) all[j].classList.remove("is-picked");
+                this.classList.add("is-picked");
+                handler(this.getAttribute("data-color"));
+              };
+              box.appendChild(btn);
+            }
           }
 
-          // 2. 크게 보기: 글자 크기를 32px로 변경
-          function changeSize() {
-            var obj = document.getElementById("target");
-            obj.style.fontSize = "32px";
+          buildSwatches("colorSwatches", function (c) { changeColor(c); });
+          buildSwatches("bgSwatches",    function (c) { changeBg(c); });
+
+          // ----- 버튼을 누르면 해당 패널 열기 / 닫기 -----
+          function openPanel(name) {
+            var names = ["color", "size", "bg"];
+            for (var i = 0; i < names.length; i++) {
+              var panel = document.getElementById("panel-" + names[i]);
+              var btn = document.getElementById("btn-" + names[i]);
+
+              if (names[i] == name) {
+                // 이미 열려 있으면 닫고, 닫혀 있으면 연다
+                if (panel.style.display == "block") {
+                  panel.style.display = "none";
+                  btn.classList.remove("is-open");
+                } else {
+                  panel.style.display = "block";
+                  btn.classList.add("is-open");
+                }
+              } else {
+                panel.style.display = "none";
+                btn.classList.remove("is-open");
+              }
+            }
           }
 
-          // 3. 배경 강조: 배경색을 노랑(yellow)으로 변경
-          function changeBg() {
+          // ----- 1. 글자색 변경 (팔레트에서 고른 색) -----
+          function changeColor(color) {
             var obj = document.getElementById("target");
-            obj.style.backgroundColor = "yellow";
-            obj.style.color = "black";   // 노란 배경에서 글자가 보이도록
+            obj.style.color = color;
+            document.getElementById("colorPicker").value = color;
+            userSetColor = true;
           }
 
-          // 4. 숨기기 / 보이기 토글
+          // ----- 2. 글자 크기 변경 (스크롤 바에서 고른 %) -----
+          function changeSize(percent) {
+            var obj = document.getElementById("target");
+            obj.style.fontSize = (BASE_SIZE * percent / 100) + "px";
+            document.getElementById("sizeLabel").innerHTML = percent + "%";
+            document.getElementById("sizeRange").value = percent;
+          }
+
+          // ----- 3. 배경 강조 (팔레트에서 고른 색) -----
+          function changeBg(color) {
+            var obj = document.getElementById("target");
+            obj.style.backgroundColor = color;
+            document.getElementById("bgPicker").value = color;
+
+            // 글자색을 직접 고르지 않았다면 배경 밝기에 맞춰 자동 조정
+            if (!userSetColor) {
+              obj.style.color = isLight(color) ? "#111111" : "#ffffff";
+            }
+          }
+
+          // 배경색이 밝은 색인지 판단 (밝기 계산)
+          function isLight(hex) {
+            var r = parseInt(hex.substr(1, 2), 16);
+            var g = parseInt(hex.substr(3, 2), 16);
+            var b = parseInt(hex.substr(5, 2), 16);
+            return (r * 299 + g * 587 + b * 114) / 1000 > 140;
+          }
+
+          // ----- 4. 숨기기 / 보이기 토글 (기존과 동일) -----
           function toggleVisibility() {
             var obj = document.getElementById("target");
             // 현재 display가 none이면 block으로, 아니면 none으로
@@ -136,6 +324,26 @@
             } else {
               obj.style.display = "none";
             }
+          }
+
+          // ----- 처음 상태로 되돌리기 -----
+          function resetStyle() {
+            var obj = document.getElementById("target");
+            obj.style.color = "";
+            obj.style.backgroundColor = "";
+            obj.style.fontSize = "";
+            obj.style.display = "block";
+
+            userSetColor = false;
+            changeSizeLabelOnly(100);
+
+            var picked = document.getElementsByClassName("is-picked");
+            while (picked.length > 0) picked[0].classList.remove("is-picked");
+          }
+
+          function changeSizeLabelOnly(percent) {
+            document.getElementById("sizeRange").value = percent;
+            document.getElementById("sizeLabel").innerHTML = percent + "%";
           }
         </script>
 
