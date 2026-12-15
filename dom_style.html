@@ -21,6 +21,21 @@
       background: var(--bg-elev);
       color: var(--text);
       transition: all 0.3s;   /* 부드러운 전환 효과 */
+      cursor: text;           /* 클릭하면 수정할 수 있음을 알림 */
+      outline: none;
+    }
+
+    /* 수정 중일 때 테두리 강조 */
+    #target.is-editing {
+      border-color: var(--accent);
+      border-style: dashed;
+    }
+
+    .edit-hint {
+      font-size: 13px;
+      color: var(--text-faint);
+      margin-top: -8px;
+      margin-bottom: 18px;
     }
 
     /* 실습용 버튼 */
@@ -180,8 +195,9 @@
       <section class="block">
         <h2 class="block__title">DOM 스타일 변환 실험기</h2>
 
-        <!-- 변경 대상이 될 타겟 문장 -->
-        <p id="target">이 문장의 스타일을 바꿔보세요!</p>
+        <!-- 변경 대상이 될 타겟 문장 (클릭하면 내용 수정 가능) -->
+        <p id="target" onclick="startEdit()" title="클릭하면 문장을 수정할 수 있습니다">이 문장의 스타일을 바꿔보세요!</p>
+        <p class="edit-hint">※ 문장을 클릭하면 직접 수정할 수 있습니다. (Enter 또는 바깥 클릭으로 완료, Esc로 취소)</p>
 
         <!-- 각 버튼의 onclick 속성에 실행할 함수를 연결 -->
         <div>
@@ -314,6 +330,57 @@
             var b = parseInt(hex.substr(5, 2), 16);
             return (r * 299 + g * 587 + b * 114) / 1000 > 140;
           }
+
+          // ===== 문장 클릭 → 내용 직접 수정 =====
+          var backupText = "";   // Esc로 취소할 때 되돌릴 내용
+
+          function startEdit() {
+            var obj = document.getElementById("target");
+
+            // 이미 수정 중이면 아무것도 하지 않음
+            if (obj.contentEditable == "true") return;
+
+            backupText = obj.innerHTML;        // 수정 전 내용 저장
+            obj.contentEditable = "true";      // 입력 가능 상태로 전환
+            obj.classList.add("is-editing");
+            obj.focus();
+
+            // 커서를 문장 끝으로 이동
+            var range = document.createRange();
+            range.selectNodeContents(obj);
+            range.collapse(false);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          }
+
+          function endEdit() {
+            var obj = document.getElementById("target");
+            obj.contentEditable = "false";
+            obj.classList.remove("is-editing");
+
+            // 내용을 모두 지웠다면 기본 문장으로 되돌림
+            if (obj.innerHTML.trim() == "" || obj.innerHTML.trim() == "<br>") {
+              obj.innerHTML = "이 문장의 스타일을 바꿔보세요!";
+            }
+          }
+
+          // 수정 중 키 입력 처리
+          document.getElementById("target").onkeydown = function (e) {
+            if (e.keyCode == 13) {        // Enter : 수정 완료
+              e.preventDefault();
+              this.blur();
+            } else if (e.keyCode == 27) { // Esc : 수정 취소
+              e.preventDefault();
+              this.innerHTML = backupText;
+              this.blur();
+            }
+          };
+
+          // 바깥을 클릭해 포커스가 빠지면 수정 완료
+          document.getElementById("target").onblur = function () {
+            endEdit();
+          };
 
           // ----- 4. 숨기기 / 보이기 토글 (기존과 동일) -----
           function toggleVisibility() {
